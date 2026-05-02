@@ -42,11 +42,15 @@ export default function Home() {
       setLoading(true);
       setError("");
 
+      await logEvent("frontend", "info", "api", "Fetching notifications");
+
       const data = await getNotifications(page, limit, type);
       setNotifications(data);
+
+      await logEvent("frontend", "info", "api", "Notifications loaded successfully");
     } catch {
       setError("Could not load notifications. Please try again.");
-      await logEvent("frontend", "error", "page", "Notification loading failed");
+      await logEvent("frontend", "error", "api", "Failed to fetch notifications");
     } finally {
       setLoading(false);
     }
@@ -57,44 +61,56 @@ export default function Home() {
     localStorage.setItem("viewed-notifications", JSON.stringify(ids));
   }
 
-  function markOneAsViewed(id: string) {
+  async function markOneAsViewed(id: string) {
     const updatedIds = Array.from(new Set([...viewedIds, id]));
     saveViewedIds(updatedIds);
-    logEvent("frontend", "info", "state", "A notification was marked viewed");
+
+    await logEvent("frontend", "info", "ui", "Marked one notification as viewed");
   }
 
-  function markAllAsViewed() {
+  async function markAllAsViewed() {
     const currentPageIds = notifications.map((item) => item.ID);
     const updatedIds = Array.from(new Set([...viewedIds, ...currentPageIds]));
     saveViewedIds(updatedIds);
-    logEvent("frontend", "info", "state", "All visible notifications marked viewed");
+
+    await logEvent("frontend", "info", "ui", "Marked all visible notifications as viewed");
   }
 
-  function changeType(value: NotificationType | "All") {
+  async function changeType(value: NotificationType | "All") {
     setType(value);
     setPage(1);
-    logEvent("frontend", "info", "filter", "Notification type filter changed");
+
+    await logEvent("frontend", "info", "filter", "Notification type filter changed");
   }
 
-  function changeLimit(value: number) {
+  async function changeLimit(value: number) {
     setLimit(value);
     setPage(1);
-    logEvent("frontend", "info", "filter", "Notification limit changed");
+
+    await logEvent("frontend", "info", "filter", "Notification limit changed");
   }
 
-  function changePriorityCount(value: number) {
+  async function changePriorityCount(value: number) {
     setPriorityCount(value);
-    logEvent("frontend", "info", "filter", "Priority count changed");
+
+    await logEvent("frontend", "info", "filter", "Priority count changed");
   }
 
-  function goPrevious() {
+  async function goPrevious() {
     setPage((current) => Math.max(1, current - 1));
-    logEvent("frontend", "info", "pagination", "Moved to previous page");
+
+    await logEvent("frontend", "info", "pagination", "User clicked previous page");
   }
 
-  function goNext() {
+  async function goNext() {
     setPage((current) => current + 1);
-    logEvent("frontend", "info", "pagination", "Moved to next page");
+
+    await logEvent("frontend", "info", "pagination", "User clicked next page");
+  }
+
+  async function refreshNotifications() {
+    await logEvent("frontend", "info", "ui", "User refreshed notifications");
+    await loadNotifications();
   }
 
   useEffect(() => {
@@ -153,7 +169,7 @@ export default function Home() {
             <Button variant="outlined" onClick={markAllAsViewed}>
               Mark all as viewed
             </Button>
-            <Button variant="outlined" onClick={loadNotifications}>
+            <Button variant="outlined" onClick={refreshNotifications}>
               Refresh
             </Button>
           </Stack>
@@ -168,7 +184,7 @@ export default function Home() {
             <Alert
               severity="error"
               action={
-                <Button color="inherit" size="small" onClick={loadNotifications}>
+                <Button color="inherit" size="small" onClick={refreshNotifications}>
                   Retry
                 </Button>
               }
